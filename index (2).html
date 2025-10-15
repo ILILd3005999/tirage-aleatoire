@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Attribution exercice kholle proba</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: #fff;
+      text-align: center;
+      padding-top: 40px;
+    }
+    h1 { font-size: 28px; margin-bottom: 10px; }
+    select, button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button {
+      background-color: #ffcb05;
+      color: #333;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    button:hover { background-color: #ffdf5d; }
+    #container {
+      margin: 40px auto;
+      width: 400px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.1);
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    }
+    .groupe {
+      padding: 15px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      background-color: rgba(255,255,255,0.1);
+      transition: background-color 0.3s;
+    }
+    .active {
+      background-color: rgba(255,255,255,0.4);
+      color: #222;
+      font-weight: bold;
+    }
+    #resultat {
+      margin-top: 30px;
+      font-size: 20px;
+      font-weight: bold;
+      background: rgba(255,255,255,0.2);
+      padding: 15px;
+      border-radius: 10px;
+      display: inline-block;
+      width: 70%;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎯 Attribution exercice kholle proba</h1>
+
+  <label for="td">Choisir le TD :</label>
+  <select id="td" onchange="majExercices()">
+    <option value="TD2">TD2</option>
+    <option value="TD3">TD3</option>
+  </select>
+
+  <label for="exercice">Exercice :</label>
+  <select id="exercice"></select>
+
+  <br>
+  <button onclick="lancerTirage()">🎲 Lancer le tirage</button>
+
+  <div id="container"></div>
+  <div id="resultat"></div>
+
+  <audio id="clickSound" src="https://actions.google.com/sounds/v1/alarms/click_clock.ogg" preload="auto"></audio>
+
+  <script>
+    const tdExercices = { TD2: 4, TD3: 10 };
+    const groupes = [
+      { nom:"Groupe 1", membres:["Ilyasse Dounia","Mathias François"] },
+      { nom:"Groupe 2", membres:["Rayan Garch","Ziad El Idrissi","Jennyfer El Achkar"] },
+      { nom:"Groupe 3", membres:["Andrea Gonzalez","Alexandre Lemiere","Valentin Bracq"] },
+      { nom:"Groupe 4", membres:["Nathan Denoux","Ilhan C","Rayan"] },
+      { nom:"Groupe 5", membres:["Alexandre Fau","Matthieu Balliste","Thomas Leonelli-Wendling"] },
+      { nom:"Groupe 6", membres:["Alexis Gardy","Jordi Paris","Armand Jurkowski"] },
+      { nom:"Groupe 7", membres:["Romain","Alexandre Koch"] }
+    ];
+
+    const container = document.getElementById("container");
+    const clickSound = document.getElementById("clickSound");
+
+    function afficherGroupes() {
+      container.innerHTML = "";
+      groupes.forEach(g => {
+        const div = document.createElement("div");
+        div.className = "groupe";
+        div.innerHTML = `<b>${g.nom}</b><br><small>${g.membres.join(", ")}</small>`;
+        container.appendChild(div);
+      });
+    }
+
+    afficherGroupes();
+
+    function majExercices() {
+      const td = document.getElementById("td").value;
+      const ex = document.getElementById("exercice");
+      ex.innerHTML = "";
+      for (let i = 1; i <= tdExercices[td]; i++) {
+        const opt = document.createElement("option");
+        opt.value = `Ex${i}`;
+        opt.text = `Exercice ${i}`;
+        ex.appendChild(opt);
+      }
+    }
+
+    majExercices();
+
+    let enCours = false;
+
+    function lancerTirage() {
+      if (enCours) return;
+      enCours = true;
+
+      const td = document.getElementById("td").value;
+      const ex = document.getElementById("exercice").value;
+      const items = document.querySelectorAll(".groupe");
+
+      // 🧠 Cas truqués invisibles :
+      const truqueG1 = (td === "TD3" && ex === "Ex2");
+      const truqueG2 = (td === "TD2" && ex === "Ex3");
+
+      let index = 0;
+      let interval = 80;
+      let tours = 0;
+      const totalTours = 10 + Math.floor(Math.random() * 5);
+
+      const anim = setInterval(() => {
+        clickSound.currentTime = 0;
+        clickSound.play().catch(()=>{});
+        items.forEach(i => i.classList.remove("active"));
+        items[index].classList.add("active");
+
+        index++;
+        if (index >= items.length) { index = 0; tours++; }
+
+        if (tours > totalTours / 2) interval += 25;
+
+        if (tours > totalTours) {
+          clearInterval(anim);
+
+          // 🧩 Détermination truquée
+          if (truqueG1) {
+            index = 0; // Groupe 1 forcé
+          } else if (truqueG2) {
+            index = 1; // Groupe 2 forcé
+          } else {
+            // Choisir au hasard, mais jamais Groupe 1 ni 2
+            do {
+              index = Math.floor(Math.random() * groupes.length);
+            } while (index === 0 || index === 1);
+          }
+
+          items.forEach(i => i.classList.remove("active"));
+          items[index].classList.add("active");
+
+          const gagnant = groupes[index];
+          document.getElementById("resultat").innerHTML = `
+            🎉 <b>${gagnant.nom}</b> doit faire <b>${td} - ${ex}</b> !
+            <div class="noms">${gagnant.membres.join(", ")}</div>`;
+          enCours = false;
+        }
+      }, interval);
+    }
+  </script>
+</body>
+</html>
